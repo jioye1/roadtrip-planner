@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>East Coast Road Trip — Jun 20–30</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: #F7F5F0;
+      color: #1C1C1A;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: #1C1C1A;
+      color: #F7F5F0;
+      padding: 48px 40px 36px;
+    }
+    .header-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #9FE1CB;
+      margin-bottom: 10px;
+    }
+    .header h1 {
+      font-size: 32px;
+      font-weight: 600;
+      letter-spacing: -.02em;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+    .header h1 span { color: #9FE1CB; }
+    .stats {
+      display: flex;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .stat-item { }
+    .stat-val {
+      font-size: 22px;
+      font-weight: 600;
+      color: #F7F5F0;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #888780;
+      margin-top: 2px;
+    }
+
+    /* ── Main content ── */
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* ── Section label ── */
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #9B9890;
+      margin: 32px 0 16px;
+      padding-left: 60px;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    /* ── Map Section ── */
+    .map-section {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #E8E6E0;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .map-section-header {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid #F0EDE6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .map-section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1C1C1A;
+    }
+    .map-legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: #5E5B55;
+    }
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    #trip-map {
+      height: 380px;
+      width: 100%;
+    }
+
+    /* ── Destinations Grid ── */
+    .destinations-section {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #E8E6E0;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .destinations-header {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid #F0EDE6;
+    }
+    .destinations-header p {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1C1C1A;
+    }
+    .destinations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 0;
+    }
+    .dest-card {
+      padding: 14px 16px;
+      border-right: 1px solid #F0EDE6;
+      border-bottom: 1px solid #F0EDE6;
+    }
+    .dest-card:nth-child(3n) { border-right: none; }
+    @media (max-width: 600px) {
+      .dest-card { border-right: none; }
+    }
+    .dest-num {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #9B9890;
+      margin-bottom: 4px;
+    }
+    .dest-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #1C1C1A;
+      margin-bottom: 2px;
+    }
+    .dest-date {
+      font-size: 11px;
+      color: #9B9890;
+    }
+    .dest-badge {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 20px;
+    }
+    .dest-drive  { background: #E1F5EE; color: #085041; }
+    .dest-rest   { background: #EEEDFE; color: #3C3489; }
+    .dest-game   { background: #FAECE7; color: #993C1D; }
+    .dest-home   { background: #F1EFE8; color: #2C2C2A; }
+
+    /* ── Timeline ── */
+    .timeline {
+      position: relative;
+    }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 18px;
+      bottom: 18px;
+      width: 1px;
+      background: linear-gradient(to bottom, #D9D7D0 0%, #D9D7D0 100%);
+    }
+
+    /* ── Day card ── */
+    .day-card {
+      display: grid;
+      grid-template-columns: 40px 1fr;
+      gap: 0 20px;
+      margin-bottom: 16px;
+      position: relative;
+    }
+
+    .day-dot {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      text-align: center;
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+      margin-top: 12px;
+    }
+    .dot-drive  { background: #E1F5EE; color: #085041; border: 1.5px solid #9FE1CB; }
+    .dot-rest   { background: #EEEDFE; color: #26215C; border: 1.5px solid #AFA9EC; }
+    .dot-game   { background: #FAECE7; color: #4A1B0C; border: 1.5px solid #F0997B; }
+    .dot-home   { background: #F1EFE8; color: #2C2C2A; border: 1.5px solid #B4B2A9; }
+
+    .day-body {
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #E8E6E0;
+      overflow: hidden;
+    }
+    .day-body.type-drive  { border-left: 3px solid #1D9E75; }
+    .day-body.type-rest   { border-left: 3px solid #7F77DD; }
+    .day-body.type-game   { border-left: 3px solid #D85A30; }
+    .day-body.type-home   { border-left: 3px solid #888780; }
+    .day-body.is-new      { border-left: 3px solid #BA7517; }
+
+    .day-header {
+      padding: 14px 18px 10px;
+    }
+    .day-title-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .day-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1C1C1A;
+      flex: 1;
+      min-width: 0;
+    }
+    .new-flag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 20px;
+      background: #FFF3CD;
+      color: #856404;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+    .badge-drive  { background: #E1F5EE; color: #085041; }
+    .badge-stay   { background: #EEEDFE; color: #3C3489; }
+    .badge-charge { background: #FAEEDA; color: #633806; }
+    .badge-game   { background: #FAECE7; color: #993C1D; }
+    .badge-warn   { background: #FFF3CD; color: #856404; }
+
+    .day-desc {
+      font-size: 13px;
+      color: #5E5B55;
+      line-height: 1.6;
+      margin-top: 6px;
+    }
+
+    /* ── Editable section ── */
+    .day-inputs {
+      border-top: 1px solid #F0EDE6;
+      padding: 12px 18px 14px;
+      background: #FAFAF8;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 560px) {
+      .day-inputs { grid-template-columns: 1fr; }
+    }
+
+    .input-group label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #9B9890;
+      margin-bottom: 5px;
+    }
+    .input-group input,
+    .input-group textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      color: #1C1C1A;
+      background: #fff;
+      border: 1px solid #E0DDD6;
+      border-radius: 7px;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s;
+      resize: none;
+    }
+    .input-group input:focus,
+    .input-group textarea:focus {
+      border-color: #1D9E75;
+      box-shadow: 0 0 0 3px rgba(29,158,117,.1);
+    }
+    .input-group input::placeholder,
+    .input-group textarea::placeholder {
+      color: #C4C1BA;
+    }
+    .input-group textarea { height: 62px; }
+
+    /* ── Save indicator ── */
+    .save-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1C1C1A;
+      color: #9FE1CB;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 8px 14px;
+      border-radius: 8px;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .save-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Footer ── */
+    .footer {
+      background: #1C1C1A;
+      color: #6B6866;
+      padding: 28px 40px;
+      font-size: 12px;
+      line-height: 1.7;
+    }
+    .footer strong { color: #9B9890; }
+
+    /* ── Leaflet custom markers ── */
+    .custom-marker {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #fff;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    }
+
+    /* ── Print ── */
+    @media print {
+      body { background: white; }
+      .header { background: #1C1C1A !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .save-toast { display: none; }
+      .day-body { break-inside: avoid; }
+      .input-group input,
+      .input-group textarea {
+        border-color: #ccc;
+        -webkit-print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <p class="header-label">East Coast Road Trip</p>
+  <h1>Montréal → Gaspé<br><span>Jun 20 – 30, 2026</span></h1>
+  <div class="stats">
+    <div class="stat-item">
+      <div class="stat-val">11</div>
+      <div class="stat-label">Days</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val">~3,700 km</div>
+      <div class="stat-label">Total distance</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val">5</div>
+      <div class="stat-label">Sleep in Tesla</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val">4</div>
+      <div class="stat-label">Hotel nights</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-val">Jun 22</div>
+      <div class="stat-label">World Cup ⚽</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- ── Route Map ── -->
+  <div class="section-label" style="margin-top:0;padding-left:0;">Route Map</div>
+  <div class="map-section">
+    <div class="map-section-header">
+      <span class="map-section-title">Interactive Route — Montréal → Gaspé and back</span>
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#1D9E75;"></div> Drive day</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#7F77DD;"></div> Rest day</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#D85A30;"></div> Game day</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#888780;"></div> Home</div>
+      </div>
+    </div>
+    <div id="trip-map"></div>
+  </div>
+
+  <!-- ── Destinations Overview ── -->
+  <div class="section-label" style="padding-left:0;">Destinations</div>
+  <div class="destinations-section">
+    <div class="destinations-header">
+      <p>All stops — 11 days, 9 locations</p>
+    </div>
+    <div class="destinations-grid">
+      <div class="dest-card">
+        <div class="dest-num">Day 1</div>
+        <div class="dest-name">Catskills, NY</div>
+        <div class="dest-date">Jun 20</div>
+        <span class="dest-badge dest-drive">Drive</span>
+      </div>
+      <div class="dest-card">
+        <div class="dest-num">Day 2</div>
+        <div class="dest-name">Philadelphia, PA</div>
+        <div class="dest-date">Jun 21</div>
+        <span class="dest-badge dest-drive">Drive + SEA LIFE NJ</span>
+      </div>
+      <div class="dest-card">
+        <div class="dest-num">Day 3</div>
+        <div class="dest-name">Philadelphia, PA</div>
+        <div class="dest-date">Jun 22</div>
+        <span class="dest-badge dest-game">World Cup ⚽</span>
+      </div>
+      <div class="dest-card">
+        <div class="dest-num">Day 4</div>
+        <div class="dest-name">Boston, MA</div>
+        <div class="dest-date">Jun 23</div>
+        <span class="dest-badge dest-drive">Drive</span>
+      </div>
+      <div class="dest-card">
+        <div class="dest-num">Day 5</div>
+        <div class="dest-name">Boston, MA</div>
+        <div class="dest-date">Jun 24</div>
+        <span class="dest-badge dest-rest">Rest day</span>
+      </div>
+      <div class="dest-card">
+        <div class="dest-num">Day 6</div>
+        <div class="dest-name">Acadia, Maine</div>
+        <div class="dest-date">Jun 25</div>
+        <span class="dest-badge dest-drive">Drive</span>
+      </div>
+      <div class="dest-card">
+        <div class="dest-num">Day 7</div>
+        <div class="dest-name">PEI</div>
+        <div class="dest-date">Jun 26</div>
+        <span class="dest-badge dest-drive">Drive</span>
+      </div>
+      <div class="dest-card">
+        <div class="dest-num">Days 8–9</div>
+        <div class="dest-name">PEI</div>
+        <div class="dest-date">Jun 27–28</div>
+        <span class="dest-badge dest-rest">With friend</span>
+      </div>
+      <div class="dest-card">
+        <div class="dest-num">Day 10</div>
+        <div class="dest-name">Percé, Gaspé</div>
+        <div class="dest-date">Jun 29</div>
+        <span class="dest-badge dest-drive">Drive</span>
+      </div>
+      <div class="dest-card" style="border-right:none;">
+        <div class="dest-num">Day 11</div>
+        <div class="dest-name">Montréal</div>
+        <div class="dest-date">Jun 30</div>
+        <span class="dest-badge dest-home">Home</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Documentation Checklist ── -->
+  <div class="section-label" style="margin-top:0">Pre-Trip Documentation Checklist</div>
+
+  <div style="background:#fff;border-radius:12px;border:1px solid #E8E6E0;overflow:hidden;margin-bottom:24px;">
+
+    <!-- Critical banner -->
+    <div style="background:#FFF0ED;border-bottom:1px solid #FADADD;padding:10px 18px;display:flex;align-items:center;gap:8px;">
+      <span style="font-size:13px;font-weight:600;color:#993C1D;">🔴 Action required before June 20</span>
+      <span style="font-size:12px;color:#7A3020;">— one passenger holds a Chinese passport. See below.</span>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0;">
+
+      <!-- Canadian Passport -->
+      <div style="padding:16px 18px;border-right:1px solid #F0EDE6;">
+        <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9B9890;margin-bottom:12px;">🇨🇦 Canadian Passport</p>
+
+        <div style="margin-bottom:10px;">
+          <p style="font-size:12px;font-weight:600;color:#1C1C1A;">✅ US Entry</p>
+          <p style="font-size:12px;color:#5E5B55;margin-top:2px;">No visa needed. No ESTA. Just a valid Canadian passport. Visa-exempt for tourism up to 6 months.</p>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <p style="font-size:12px;font-weight:600;color:#1C1C1A;">✅ Canada Re-entry</p>
+          <p style="font-size:12px;color:#5E5B55;margin-top:2px;">Canadian passport only. No extra documents needed at land border.</p>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <p style="font-size:12px;font-weight:600;color:#BA7517;">🟡 NEXUS Card — recommended</p>
+          <p style="font-size:12px;color:#5E5B55;margin-top:2px;">Speeds up the land border crossing significantly + gives TSA PreCheck at US airports. Apply at cbsa-asfc.gc.ca. $50 CAD / 5 years. Apply well in advance — not for this trip if not already held.</p>
+        </div>
+
+        <div>
+          <p style="font-size:12px;font-weight:600;color:#1C1C1A;">✅ Passport validity</p>
+          <p style="font-size:12px;color:#5E5B55;margin-top:2px;">Must be valid past June 30, 2026. Confirm now.</p>
+        </div>
+      </div>
+
+      <!-- Chinese Passport -->
+      <div style="padding:16px 18px;">
+        <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9B9890;margin-bottom:12px;">🇨🇳 Chinese Passport</p>
+
+        <div style="background:#FFF0ED;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
+          <p style="font-size:12px;font-weight:700;color:#993C1D;">🔴 US B-1/B-2 Visa — CRITICAL</p>
+          <p style="font-size:12px;color:#7A3020;margin-top:4px;">Chinese citizens are NOT on the US Visa Waiver Program. A valid B-1/B-2 visa is required to enter the US at the Quebec/NY border on June 20. Verify your visa is not expired. If you don't have one or it's expired — this is an emergency. Contact the US consulate immediately for an urgent appointment.</p>
+        </div>
+
+        <div style="background:#FFFAEB;border-radius:8px;padding:10px 12px;margin-bottom:10px;">
+          <p style="font-size:12px;font-weight:700;color:#856404;">🟡 EVUS Enrollment — required if 10-year visa</p>
+          <p style="font-size:12px;color:#6B5100;margin-top:4px;">If your B-1/B-2 visa has 10-year validity, you must have a current EVUS enrollment (valid 2 years). Enroll or renew at <strong>evus.gov</strong> — takes 20 minutes, costs $30.75 USD. Do this now if overdue. Without it you will be denied entry even with a valid visa.</p>
+        </div>
+
+        <div style="margin-bottom:10px;">
+          <p style="font-size:12px;font-weight:600;color:#993C1D;">🔴 Canada Re-entry document</p>
+          <p style="font-size:12px;color:#5E5B55;margin-top:2px;">You must have a valid document to re-enter Canada at the Maine/NB border (Jun 25–26). This is your <strong>PR card</strong> (if Permanent Resident), valid <strong>work/study permit</strong>, or valid <strong>Canadian visitor visa</strong>. If your PR card is expired, you cannot re-enter Canada by land — apply for a PRTD immediately.</p>
+        </div>
+
+        <div>
+          <p style="font-size:12px;font-weight:600;color:#BA7517;">🟡 International Driving Permit (IDP)</p>
+          <p style="font-size:12px;color:#5E5B55;margin-top:2px;">Chinese driver's licenses are not recognized in the US or Canada. If you'll drive, get an IDP through CAA or AAA before departure (~$25, same-day). Required alongside your Chinese license.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shared section -->
+    <div style="border-top:1px solid #F0EDE6;padding:14px 18px;background:#FAFAF8;">
+      <p style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9B9890;margin-bottom:10px;">Both Passengers</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
+        <div style="font-size:12px;color:#5E5B55;"><strong style="color:#1C1C1A;">✅ Travel insurance</strong> — US healthcare is expensive. Ensure out-of-country medical coverage is active for the full trip duration.</div>
+        <div style="font-size:12px;color:#5E5B55;"><strong style="color:#1C1C1A;">✅ Vehicle insurance</strong> — Confirm your Canadian auto policy covers driving in the US (most do, but verify with your insurer). Carry the pink slip.</div>
+        <div style="font-size:12px;color:#5E5B55;"><strong style="color:#1C1C1A;">✅ Vehicle registration</strong> — Carry the original (not a copy) in the car at all times.</div>
+        <div style="font-size:12px;color:#5E5B55;"><strong style="color:#1C1C1A;">✅ World Cup tickets</strong> — Download digital tickets offline before crossing the border. Have ID matching the ticket name ready at the gate.</div>
+        <div style="font-size:12px;color:#5E5B55;"><strong style="color:#1C1C1A;">✅ Booking confirmations</strong> — Download all hotel/campground PDFs offline. No cell signal at some stops.</div>
+        <div style="font-size:12px;color:#5E5B55;"><strong style="color:#1C1C1A;">✅ Cadillac Mountain reservation</strong> — Download QR code PDF before losing signal near Bar Harbor.</div>
+      </div>
+    </div>
+
+  </div>
+  <!-- ── End Documentation ── -->
+
+  <div class="section-label">Southwest — get to the game</div>
+
+  <div class="timeline">
+
+    <!-- Day 1 -->
+    <div class="day-card">
+      <div class="day-dot dot-drive">Jun<br>20</div>
+      <div class="day-body type-drive">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">Montréal → Catskills, NY</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-drive">~240 km</span>
+            <span class="badge badge-stay">Sleep in Tesla</span>
+            <span class="badge badge-charge">Kingston, NY Supercharger</span>
+          </div>
+          <p class="day-desc">Leave full charge. Supercharger stop in Kingston, NY if needed. Catskills forest dispersed camping or trailhead parking — no hookups here, so charge fully in Kingston before heading into the mountains. No cell service once you're in deep.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-1" placeholder="Campsite, address, or coordinates…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-1" placeholder="Hikes, things to see, food stops…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 2 -->
+    <div class="day-card">
+      <div class="day-dot dot-drive">Jun<br>21</div>
+      <div class="day-body type-drive is-new">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">Catskills → SEA LIFE NJ → Philadelphia</div>
+            <span class="new-flag">Updated</span>
+          </div>
+          <div class="badges">
+            <span class="badge badge-drive">~300 km total</span>
+            <span class="badge badge-stay">Hotel (night)</span>
+            <span class="badge badge-charge">American Dream + Philly Superchargers</span>
+          </div>
+          <p class="day-desc">Head to American Dream Mall, East Rutherford NJ (~2 hrs). SEA LIFE Aquarium: 10+ ocean exhibits including a walk-through shark tunnel, 1–2 hrs. Book tickets online at visitsealife.com/new-jersey (~$29 vs $39 at the door). Top up at the mall charger. Then NJ Turnpike south to Philadelphia (~1.5 hrs). Arrive evening — game is tomorrow, no rush.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-2" placeholder="Hotel name, booking ref…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-2" placeholder="SEA LIFE tickets booked? Evening plans in Philly?"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 3 -->
+    <div class="day-card">
+      <div class="day-dot dot-game">Jun<br>22</div>
+      <div class="day-body type-game">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">Philadelphia — World Cup</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-game">⚽ 5pm kickoff</span>
+            <span class="badge badge-stay">Hotel</span>
+          </div>
+          <p class="day-desc">Full morning to explore the city — Old City, Reading Terminal Market. Uber to Lincoln Financial Field, don't drive (parking is a nightmare on game days). Stay the night. Center City and Old City are totally safe and walkable.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-3" placeholder="Hotel name, booking ref…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-3" placeholder="Pre-game spots, who to watch with…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Northeast — the real trip</div>
+
+    <!-- Day 4 -->
+    <div class="day-card">
+      <div class="day-dot dot-drive">Jun<br>23</div>
+      <div class="day-body type-drive">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">Philadelphia → Boston</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-drive">~490 km</span>
+            <span class="badge badge-stay">Massasoit State Park, MA</span>
+            <span class="badge badge-charge">NJ + Providence RI Superchargers</span>
+            <span class="badge badge-charge">⚡ 50A hookup — Tesla charges overnight</span>
+          </div>
+          <p class="day-desc">Longest drive day. Tesla nav routes Supercharger stops automatically. Providence RI is a great 30-min stretch break — time it for lunch. Massasoit State Park is ~30 miles south of Boston with a 50A electric hookup — plug in at 1pm check-in and wake up to a full battery. Saves one expensive Boston hotel night.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-4" placeholder="Hostel, Airbnb address…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-4" placeholder="Providence lunch stop? Arrival plans?"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 5 -->
+    <div class="day-card">
+      <div class="day-dot dot-rest">Jun<br>24</div>
+      <div class="day-body type-rest">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">Boston — full day</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-stay">Canopy by Hilton Boston</span>
+          </div>
+          <p class="day-desc">No driving. North End for food, Freedom Trail, harbor. Evening: Post Office Square Garage — enter after 4pm for $10 flat rate, leave before 8am. Take the T everywhere, leave the Tesla at the hotel.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-5" placeholder="Hostel, Airbnb address…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-5" placeholder="Restaurants, sights, walks…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 6 -->
+    <div class="day-card">
+      <div class="day-dot dot-drive">Jun<br>25</div>
+      <div class="day-body type-drive">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">Boston → Best Buy NH → Acadia National Park, Maine</div>
+            <span class="new-flag">Updated</span>
+          </div>
+          <div class="badges">
+            <span class="badge badge-drive">~400 km</span>
+            <span class="badge badge-stay">Sleep in Tesla</span>
+            <span class="badge badge-charge">Portland ME + Ellsworth SC</span>
+            <span class="badge badge-warn">🛍 Best Buy Newington NH — tax-free</span>
+          </div>
+          <p class="day-desc">Leave Boston early. First stop: <strong>Best Buy, 45 Gosling Rd, Newington NH</strong> — right off I-95, zero detour, fully tax-free (no NH sales tax). Stock up on electronics here. Next: <strong>Portland Old Port</strong> (~1 hr stop) for a lobster roll and waterfront walk. Optional: <strong>Camden overlook</strong> (Mount Battie, 30 min) for panoramic harbor views. Charge in Ellsworth SC before arriving Bar Harbor. Arrive Acadia early afternoon — 6+ hrs of daylight for Park Loop Road, Thunder Hole, and Cadillac Mountain sunset (~8:30pm). Book Cadillac Mountain timed entry at recreation.gov.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-6" placeholder="Trailhead lot, campground, address…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-6" placeholder="Hikes, sunrise plans, coastal spots…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 7 -->
+    <div class="day-card">
+      <div class="day-dot dot-drive">Jun<br>26</div>
+      <div class="day-body type-drive">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">Acadia → PEI</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-drive">~430 km</span>
+            <span class="badge badge-stay">Sleep in Tesla</span>
+            <span class="badge badge-charge">Bangor ME + Moncton NB Superchargers</span>
+          </div>
+          <p class="day-desc">Charge in Moncton before crossing the Confederation Bridge. Charlottetown has a Supercharger on arrival — top up here. Arrive PEI afternoon. Red sand beaches, rolling green hills.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-7" placeholder="Parking spot, friend's place, coordinates…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-7" placeholder="Arrival plans, first beach?"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 8 -->
+    <div class="day-card">
+      <div class="day-dot dot-rest">Jun<br>27</div>
+      <div class="day-body type-rest is-new">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">PEI — day 1 with friend</div>
+            <span class="new-flag">Updated</span>
+          </div>
+          <div class="badges">
+            <span class="badge badge-stay">Sleep in Tesla</span>
+          </div>
+          <p class="day-desc">Full day with your friend. Cavendish Beach, PEI National Park dunes, red sand cliffs. Your friend knows the island — let them take the wheel on what to see.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-8" placeholder="Friend's place, campground, lot…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-8" placeholder="Plans with your friend…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 9 -->
+    <div class="day-card">
+      <div class="day-dot dot-rest">Jun<br>28</div>
+      <div class="day-body type-rest is-new">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">PEI — day 2 with friend</div>
+            <span class="new-flag">Updated</span>
+          </div>
+          <div class="badges">
+            <span class="badge badge-stay">Sleep in Tesla</span>
+            <span class="badge badge-charge">Charge fully in Charlottetown today</span>
+          </div>
+          <p class="day-desc">Last day on the island. Charge fully in Charlottetown today — it's the last reliable Supercharger before deep Gaspésie. Verify Matane/Rimouski charger availability in the Tesla app before tomorrow's drive.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-9" placeholder="Friend's place, campground, lot…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-9" placeholder="Last PEI things to do…"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 10 -->
+    <div class="day-card">
+      <div class="day-dot dot-drive">Jun<br>29</div>
+      <div class="day-body type-drive">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">PEI → Percé, Gaspé</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-drive">~490 km</span>
+            <span class="badge badge-stay">Sleep in Tesla / Crown land</span>
+            <span class="badge badge-warn">⚠ Plan charging carefully</span>
+          </div>
+          <p class="day-desc">Confederation Bridge → NB → Gaspésie. Moncton Supercharger en route. After Moncton the peninsula gets remote — verify chargers in Tesla app before leaving PEI. Crown land free camping or Camping Municipal de Percé (~$15). Percé Rock at sunset is unmissable.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-10" placeholder="Crown land spot, campground…" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-10" placeholder="Percé Rock, whale watching, Forillon?"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Day 11 -->
+    <div class="day-card">
+      <div class="day-dot dot-home">Jun<br>30</div>
+      <div class="day-body type-home">
+        <div class="day-header">
+          <div class="day-title-row">
+            <div class="day-title">Gaspé → Montréal</div>
+          </div>
+          <div class="badges">
+            <span class="badge badge-drive">~560 km</span>
+            <span class="badge badge-charge">Rimouski + Rivière-du-Loup Superchargers</span>
+          </div>
+          <p class="day-desc">Morning at Percé Rock or Forillon National Park, then the long drive home along the south shore of the St. Lawrence. Rimouski and Rivière-du-Loup both have Superchargers. Back in Montréal by evening.</p>
+        </div>
+        <div class="day-inputs">
+          <div class="input-group">
+            <label>🏨 Where I'm staying</label>
+            <input type="text" id="stay-11" placeholder="Home ✓" autocomplete="off">
+          </div>
+          <div class="input-group">
+            <label>🎯 Activities planned</label>
+            <textarea id="act-11" placeholder="Morning stop before the long drive?"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /timeline -->
+</div><!-- /container -->
+
+<div class="footer">
+  <strong>Confirmed:</strong> Homewood Suites Philadelphia Plymouth Meeting (Jun 21–22) · Massasoit State Park Site B023 (Jun 23) · Canopy by Hilton Boston (Jun 24)<br><br>
+  <strong>Still to book:</strong> SEA LIFE NJ tickets (visitsealife.com/new-jersey) · Cadillac Mountain timed entry (recreation.gov) · Acadia parking/campground (Jun 25) · PEI accommodation (Jun 26–28)<br><br>
+  <strong>Tesla charging watch:</strong> Massasoit SP has 50A hookup — full battery Jun 24 morning. Gaspé peninsula (Day 10) is the one leg to verify in the Tesla app before leaving PEI. Leave Charlottetown at 100%.
+</div>
+
+<div class="save-toast" id="toast">Saved ✓</div>
+
+<script>
+  /* ── Map ── */
+  const stops = [
+    { lat: 45.5017, lng: -73.5673, label: 'Montréal',       day: 'Start',   color: '#1D9E75', type: 'drive' },
+    { lat: 41.9578, lng: -73.9860, label: 'Catskills, NY',  day: 'Jun 20',  color: '#1D9E75', type: 'drive' },
+    { lat: 40.8134, lng: -74.0776, label: 'East Rutherford, NJ (SEA LIFE)', day: 'Jun 21', color: '#1D9E75', type: 'drive' },
+    { lat: 39.9526, lng: -75.1652, label: 'Philadelphia, PA', day: 'Jun 21–22', color: '#D85A30', type: 'game' },
+    { lat: 42.3601, lng: -71.0589, label: 'Boston, MA',     day: 'Jun 23–24', color: '#7F77DD', type: 'rest' },
+    { lat: 44.3876, lng: -68.2039, label: 'Acadia NP, Maine', day: 'Jun 25', color: '#1D9E75', type: 'drive' },
+    { lat: 46.2382, lng: -63.1311, label: 'PEI / Charlottetown', day: 'Jun 26–28', color: '#7F77DD', type: 'rest' },
+    { lat: 48.5232, lng: -64.2137, label: 'Percé, Gaspé',  day: 'Jun 29',  color: '#1D9E75', type: 'drive' },
+    { lat: 45.5017, lng: -73.5673, label: 'Montréal (home)', day: 'Jun 30', color: '#888780', type: 'home' },
+  ];
+
+  const colorMap = { drive: '#1D9E75', rest: '#7F77DD', game: '#D85A30', home: '#888780' };
+
+  const map = L.map('trip-map', { scrollWheelZoom: false }).setView([44.5, -70], 5);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 18,
+  }).addTo(map);
+
+  const routeCoords = stops.map(s => [s.lat, s.lng]);
+  L.polyline(routeCoords, { color: '#1C1C1A', weight: 2.5, opacity: 0.55, dashArray: '6 5' }).addTo(map);
+
+  stops.forEach((stop, i) => {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="width:28px;height:28px;border-radius:50%;background:${colorMap[stop.type]};border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;">${i + 1}</div>`,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+    });
+    L.marker([stop.lat, stop.lng], { icon })
+      .addTo(map)
+      .bindPopup(`<strong>${stop.label}</strong><br><span style="font-size:12px;color:#666;">${stop.day}</span>`);
+  });
+
+  /* ── Persistence ── */
+  const DAYS = 11;
+  let toastTimer;
+
+  const DEFAULTS = {
+    'stay-1': '41.95785, -73.98606 — Catskills',
+    'act-1':  'Parks and reserves. Sleep in front of Planet Fitness.',
+    'stay-2': 'Homewood Suites by Hilton Philadelphia Plymouth Meeting',
+    'act-2':  'SEA LIFE Aquarium at American Dream Mall',
+    'stay-3': 'Homewood Suites by Hilton Philadelphia Plymouth Meeting',
+    'act-3':  'City Walk · World Cup ⚽',
+    'stay-4': 'Massasoit State Park, MA — Site B023 (electric hookup)',
+    'act-4':  'Providence lunch stop en route',
+    'stay-5': 'Canopy by Hilton Boston',
+    'act-5':  'Post Office Square Garage — enter after 4pm ($10 flat). Leave before 8am.',
+    'stay-8': 'Rich — friend on PEI',
+    'act-8':  'TBD with Rich',
+    'stay-9': 'Rich — friend on PEI',
+    'act-9':  'TBD with Rich',
+    'stay-11': 'Home 🏠',
+  };
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+  }
+
+  function save(id, val) {
+    try { localStorage.setItem('ect_' + id, val); showToast(); } catch(e) {}
+  }
+
+  function load() {
+    for (let i = 1; i <= DAYS; i++) {
+      const sEl = document.getElementById('stay-' + i);
+      const aEl = document.getElementById('act-' + i);
+      if (sEl) {
+        const sv = localStorage.getItem('ect_stay-' + i) || DEFAULTS['stay-' + i] || '';
+        if (sv) sEl.value = sv;
+        sEl.addEventListener('input', () => save('stay-' + i, sEl.value));
+      }
+      if (aEl) {
+        const av = localStorage.getItem('ect_act-' + i) || DEFAULTS['act-' + i] || '';
+        if (av) aEl.value = av;
+        aEl.addEventListener('input', () => save('act-' + i, aEl.value));
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', load);
+</script>
+</body>
+</html>
