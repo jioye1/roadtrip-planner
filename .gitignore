@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+.idea/
+
+# If this static page ever gains a build step
+node_modules/
+dist/
+.env
+.env.local
